@@ -19,6 +19,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const decodeHtml = s => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const clean = s => decodeHtml(String(s).replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
 const num = s => { if (s == null) return null; const v = parseFloat(String(s).replace(/[\s ]/g, '').replace(',', '.')); return Number.isFinite(v) ? v : null; };
+const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0); // по кодам символов: одинаково на Windows и на сервере GitHub (localeCompare зависит от языка системы)
 const dims = v => v ? v.replace(/(\d)\s*[xхХX*×]\s*(\d)/g, '$1×$2') : null; // 300х300 (кириллица) и 300x600 -> 300×600
 const norm = href => { try { return decodeURI(href.replace(BASE, '')); } catch { return href.replace(BASE, ''); } };
 
@@ -188,21 +189,29 @@ function collect({ pathOf, roomOf, pages }) {
     const fmt = (pathOf[u] || []).map(p => p[1]).find(Boolean) || pg.prods.map(p => p.format).find(Boolean);
     return fmt && !base.includes(fmt) ? `${base} ${fmt.replace(/(\d)\s*[xх*]\s*(\d)/i, '$1×$2')}` : base;
   };
-  for (const [u, pg] of Object.entries(pages)) {
+  // страницы обходятся в два потока, порядок их готовности случаен — сводим в порядке адресов, чтобы результат не скакал
+  for (const [u, pg] of Object.entries(pages).sort(([a], [b]) => cmp(a, b))) {
     const collName = collLabel(u, pg);
+    const paths = pathOf[u] || (pg.crumbs.length ? [pg.crumbs] : []);
     for (const p of pg.prods) {
       const id = p.pid ? 'p' + p.pid : 'a:' + p.alias;
       let r = byId.get(id);
       if (!r) { r = { id, ...p, colls: [], groups: [], formats: [], rooms: [] }; byId.set(id, r); }
       if (!r.colls.includes(collName)) r.colls.push(collName);
-      for (const pth of pathOf[u] || (pg.crumbs.length ? [pg.crumbs] : [])) {
+      for (const pth of paths) {
         if (pth[0] && !r.groups.includes(pth[0])) r.groups.push(pth[0]);
         if (pth.length > 1 && !r.formats.includes(pth[1])) r.formats.push(pth[1]);
       }
       for (const room of roomOf[u] || []) if (!r.rooms.includes(room)) r.rooms.push(room);
-      // предпочитаем адрес карточки из «родной» коллекции товара
-      if (u.replace(/\.html$/, '') === p.url.split('/').slice(0, -1).join('/')) r.url = p.url;
+      // «родная» коллекция товара — та, чей адрес стоит в адресе карточки: её адрес, имя и группу ставим первыми
+      if (u.replace(/\.html$/, '') === p.url.split('/').slice(0, -1).join('/')) { r.url = p.url; r.native = collName; r.nativeGroups = paths.map(x => x[0]); }
     }
+  }
+  for (const r of byId.values()) {
+    const first = (arr, pref) => arr.sort((a, b) => (pref.includes(b) - pref.includes(a)) || cmp(a, b));
+    first(r.colls, r.native ? [r.native] : []);
+    first(r.groups, r.nativeGroups || []);
+    r.formats.sort(cmp); r.rooms.sort(cmp);
   }
   return byId;
 }
@@ -290,7 +299,7 @@ async function main() {
   let pruned = 0;
   for (const f of await fs.readdir(IMG)) if (!used.has(f) && f !== '.gitkeep') { await fs.unlink(path.join(IMG, f)); pruned++; }
 
-  out.sort((a, b) => (a.colls[0] || '').localeCompare(b.colls[0] || '') || a.name.localeCompare(b.name));
+  out.sort((a, b) => cmp(a.colls[0] || '', b.colls[0] || '') || cmp(a.name, b.name) || cmp(a.id, b.id));
   const cutoff = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10);
   const allChanges = [...changes, ...log].filter(x => x.d >= cutoff);
   const meta = {

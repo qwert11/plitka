@@ -251,10 +251,10 @@ async function load() {
   ALL.forEach((p, i) => { p._i = i; });
   const upd = new Date(META.updated);
   const updTxt = upd.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Kyiv' });
-  $('sub').textContent = `каталог Ателье Керамики · ${META.active.toLocaleString('ru-RU')} товаров · обновлено ${updTxt}`;
+  $('sub').textContent = `каталог Ателье Керамики · ${META.active.toLocaleString('ru-RU')} ${plural(META.active, 'товар', 'товара', 'товаров')} · обновлено ${updTxt}`;
   const recent = CHANGES.filter(c => daysSince(c.d) <= 7).length;
   $('changesBtn').textContent = recent ? `Изменения (${recent} за неделю)` : 'Изменения';
-  $('foot').textContent = `Каталог собирается автоматически раз в сутки ночью. Последний обход: ${updTxt}, ${META.pages} страниц, ${META.collections} коллекций. Слежение за новинками и ценами с ${ddmmyyyy(META.initial)}.`;
+  $('foot').textContent = `Каталог собирается автоматически раз в сутки ночью. Последний обход: ${updTxt}, ${META.pages} ${plural(META.pages, 'страница', 'страницы', 'страниц')}, ${META.collections} ${plural(META.collections, 'коллекция', 'коллекции', 'коллекций')}. Слежение за новинками и ценами с ${ddmmyyyy(META.initial)}.`;
   renderChanges();
   readHash(); syncInputs(); bind(); render();
 }
