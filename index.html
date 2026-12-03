@@ -4,74 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Плитка Атем</title>
-<meta name="description" content="Каталог плитки Ателье Керамики (aceramics.com.ua) в удобном виде: все товары на одной странице, фильтры, новинки и история цен. Обновляется раз в сутки.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='13' height='13' rx='2' fill='%23b3412e'/%3E%3Crect x='17' y='2' width='13' height='13' rx='2' fill='%23d9cbb8'/%3E%3Crect x='2' y='17' width='13' height='13' rx='2' fill='%23d9cbb8'/%3E%3Crect x='17' y='17' width='13' height='13' rx='2' fill='%23b3412e'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
+<title>Плитка</title>
+<!-- Каталоги магазинов лежат в своих папках (/plitka/aceramics/ …). Пока магазин один, сразу ведём в него,
+     сохраняя фильтры из адреса, чтобы старые ссылки /plitka/#format=… продолжали работать. -->
+<script>location.replace('aceramics/' + location.search + location.hash);</script>
+<noscript><meta http-equiv="refresh" content="0; url=aceramics/"></noscript>
 </head>
 <body>
-<header class="top">
-  <div class="wrap top-row">
-    <div class="brand">
-      <h1>Плитка Атем</h1>
-      <p class="sub" id="sub">каталог Ателье Керамики · загрузка…</p>
-    </div>
-    <div class="top-links">
-      <button type="button" class="link-btn" id="changesBtn" aria-expanded="false">Изменения</button>
-      <a href="http://aceramics.com.ua/" target="_blank" rel="noopener">сайт магазина ↗</a>
-    </div>
-  </div>
-</header>
-
-<section class="wrap changes" id="changes" hidden></section>
-
-<main class="wrap">
-  <div class="searchbar">
-    <input type="search" id="q" placeholder="Название, артикул или коллекция" autocomplete="off" aria-label="Поиск">
-    <button type="button" class="filters-toggle" id="filtersToggle" aria-expanded="false" aria-controls="filters">Фильтры <span id="fcount"></span></button>
-  </div>
-
-  <form class="filters" id="filters" onsubmit="return false">
-    <label>Группа<select data-f="group"></select></label>
-    <label>Формат<select data-f="format"></select></label>
-    <label>Тип<select data-f="type"></select></label>
-    <label>Покрытие<select data-f="surface"></select></label>
-    <label>Помещение<select data-f="room"></select></label>
-    <label>Толщина<select data-f="thick"></select></label>
-    <label class="price">Цена до, ₴
-      <span class="price-row"><input type="number" id="pmax" min="0" step="10" inputmode="numeric" placeholder="любая"><select id="unit" aria-label="Единица цены"><option value="">за всё</option><option value="м²">за м²</option><option value="шт">за шт</option></select></span>
-    </label>
-    <label>Сортировка<select id="sort">
-      <option value="coll">по коллекциям</option>
-      <option value="price">сначала дешёвые</option>
-      <option value="-price">сначала дорогие</option>
-      <option value="new">сначала новые</option>
-      <option value="name">по названию</option>
-    </select></label>
-    <div class="colors" id="colors" role="group" aria-label="Цвет"></div>
-    <div class="toggles">
-      <label class="tg"><input type="checkbox" id="fSale"> со скидкой или в акции</label>
-      <label class="tg"><input type="checkbox" id="fStock"> «Залишки склад»</label>
-      <label class="tg"><input type="checkbox" id="fNew"> новинки</label>
-      <label class="tg"><input type="checkbox" id="fGone"> показать исчезнувшие</label>
-      <button type="button" class="link-btn" id="reset">сбросить всё</button>
-    </div>
-  </form>
-
-  <div class="status">
-    <span id="found"></span>
-    <span id="chips"></span>
-  </div>
-
-  <div class="grid" id="grid"></div>
-  <p class="more-wrap"><button type="button" id="more" class="more" hidden>Показать ещё</button></p>
-  <p class="empty" id="empty" hidden>Ничего не нашлось. Попробуйте убрать часть фильтров.</p>
-</main>
-
-<footer class="wrap foot">
-  <p id="foot"></p>
-  <p>Данные и фото: <a href="http://aceramics.com.ua/" target="_blank" rel="noopener">aceramics.com.ua</a>. Это неофициальная страница: цены сверяйте на сайте магазина или по телефону, остатков в салоне здесь нет.</p>
-</footer>
-<script src="app.js"></script>
+<p><a href="aceramics/">Каталог Ателье Керамики</a></p>
 </body>
 </html>

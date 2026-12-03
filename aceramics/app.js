@@ -1,9 +1,12 @@
 'use strict';
-// Витрина каталога aceramics.com.ua: данные из data/*.json собирает scripts/update.mjs раз в сутки.
+// Витрина каталога aceramics.com.ua: данные из data/*.json собирает scripts/aceramics.mjs раз в сутки.
 
 const PAGE = 96;
-const DEFAULTS = { q: '', group: '', format: '', type: '', surface: '', room: '', thick: '', colors: [], pmax: '', unit: '', sort: 'coll', sale: false, stock: false, nw: false, gone: false, coll: '' };
-let S = { ...DEFAULTS, colors: [] };
+// Фильтры-списки с галочками: внутри одного списка — «любое из отмеченного», между списками — «и».
+const LISTS = ['group', 'format', 'type', 'surface', 'room', 'color'];
+const DEFAULTS = { q: '', group: [], format: [], type: [], surface: [], room: [], color: [], pmin: '', pmax: '', unit: '', tmin: '', tmax: '', sort: 'coll', sale: false, stock: false, nw: false, gone: false, coll: '' };
+const fresh = () => JSON.parse(JSON.stringify(DEFAULTS));
+let S = fresh();
 let ALL = [], META = {}, CHANGES = [], shown = PAGE, lastList = [];
 
 const $ = id => document.getElementById(id);
@@ -31,11 +34,21 @@ const FACETS = {
   type: p => p.type ? [p.type] : [],
   surface: p => p.surface ? [p.surface] : [],
   room: p => p.rooms,
-  thick: p => p.thick ? [p.thick] : [],
   color: colorsOf,
 };
 const fmtKey = v => { const m = String(v).match(/(\d+)\D+(\d+)/); return m ? +m[1] * 1e5 + +m[2] : 9e12; };
-const SORT_VALUES = { format: (a, b) => fmtKey(a) - fmtKey(b) || a.localeCompare(b), thick: (a, b) => parseFloat(a.replace(',', '.')) - parseFloat(b.replace(',', '.')) };
+const SORT_VALUES = { format: (a, b) => fmtKey(a) - fmtKey(b) || a.localeCompare(b) };
+const thickNum = p => p.thick ? parseFloat(p.thick.replace(',', '.')) : null;
+const comma = v => String(v).replace('.', ',');
+// Диапазон «от–до»: пустая граница — без ограничения; если перепутали местами, меняем сами.
+// Товар без значения (нет толщины или цены) при заданном диапазоне не показываем.
+function inRange(v, lo, hi) {
+  if (lo === '' && hi === '') return true;
+  if (v == null || isNaN(v)) return false;
+  let a = lo === '' ? -Infinity : +lo, b = hi === '' ? Infinity : +hi;
+  if (a > b) [a, b] = [b, a];
+  return v >= a && v <= b;
+}
 
 // На сайте в латинских названиях местами кириллические буквы («Сalacatta», «Моса»): для поиска и сортировки сводим их к латинице
 const LOOK = { 'а': 'a', 'в': 'b', 'е': 'e', 'к': 'k', 'м': 'm', 'н': 'h', 'о': 'o', 'р': 'p', 'с': 'c', 'т': 't', 'у': 'y', 'х': 'x', 'і': 'i' };
@@ -46,10 +59,10 @@ function match(p, except) {
   if (!S.gone && p.gone) return false;
   if (S.coll && !p.colls.includes(S.coll)) return false;
   if (S.q) { const h = hay(p); for (const t of fold(S.q).split(/\s+/)) if (t && !h.includes(t)) return false; }
-  for (const f of ['group', 'format', 'type', 'surface', 'room', 'thick']) if (f !== except && S[f] && !FACETS[f](p).includes(S[f])) return false;
-  if (except !== 'color' && S.colors.length && !colorsOf(p).some(c => S.colors.includes(c))) return false;
+  for (const f of LISTS) if (f !== except && S[f].length && !FACETS[f](p).some(v => S[f].includes(v))) return false;
   if (S.unit && p.unit !== S.unit) return false;
-  if (S.pmax !== '' && (p.price == null || p.price > +S.pmax)) return false;
+  if (except !== 'price' && !inRange(p.price, S.pmin, S.pmax)) return false;
+  if (except !== 'thick' && !inRange(thickNum(p), S.tmin, S.tmax)) return false;
   if (S.sale && !(p.old || p.acts.some(a => !isStock(a)))) return false;
   if (S.stock && !p.acts.some(isStock)) return false;
   if (S.nw && !isNew(p)) return false;
@@ -62,20 +75,51 @@ function counts(f) {
   return c;
 }
 
-function fillSelect(sel) {
-  const f = sel.dataset.f, c = counts(f);
+// Выпадающий список с галочками. Перерисовывается при каждом изменении, поэтому
+// сохраняем прокрутку и фокус, чтобы открытый список не прыгал под курсором.
+function fillMulti(d) {
+  const f = d.dataset.f, c = counts(f), sel = S[f];
   const all = new Set(ALL.filter(p => S.gone || !p.gone).flatMap(FACETS[f]));
-  if (S[f]) all.add(S[f]);
-  const vals = [...all].sort(SORT_VALUES[f] || ((a, b) => (c.get(b) || 0) - (c.get(a) || 0) || a.localeCompare(b)));
-  const total = ALL.filter(p => match(p, f)).length;
-  sel.innerHTML = `<option value="">все (${total})</option>` + vals.map(v => `<option value="${esc(v)}"${v === S[f] ? ' selected' : ''}${c.get(v) ? '' : ' disabled'}>${esc(v)} (${c.get(v) || 0})</option>`).join('');
+  sel.forEach(v => all.add(v));
+  const off = v => !c.get(v) && !sel.includes(v); // пустые пункты — в конец списка
+  const byVal = SORT_VALUES[f] || ((a, b) => (c.get(b) || 0) - (c.get(a) || 0) || a.localeCompare(b));
+  const vals = [...all].sort((a, b) => off(a) - off(b) || byVal(a, b));
+  const sum = d.querySelector('summary'), label = d.closest('.fld').querySelector('.lbl').textContent;
+  sum.innerHTML = sel.length
+    ? `<span class="v">${esc(sel[0])}</span>${sel.length > 1 ? `<span class="plus">+${sel.length - 1}</span>` : ''}`
+    : '<span class="v any">все</span>';
+  sum.title = sel.join(', ');
+  sum.setAttribute('aria-label', `${label}: ${sel.length ? sel.join(', ') : 'все'}`);
+  d.classList.toggle('on', sel.length > 0);
+  const box = d.querySelector('.ms-list'), top = box.scrollTop;
+  const focused = box.contains(document.activeElement) && document.activeElement.type === 'checkbox' ? document.activeElement.value : null;
+  box.innerHTML = `<button type="button" class="ms-clear"${sel.length ? '' : ' disabled'}>снять выбор</button>` + vals.map(v => {
+    const n = c.get(v) || 0, on = sel.includes(v), off = !n && !on;
+    return `<label class="opt${off ? ' off' : ''}"><input type="checkbox" value="${esc(v)}"${on ? ' checked' : ''}${off ? ' disabled' : ''}><span class="t">${esc(v)}</span><span class="n">${n}</span></label>`;
+  }).join('');
+  box.scrollTop = top;
+  if (focused != null) [...box.querySelectorAll('input')].find(i => i.value === focused)?.focus();
+}
+
+// Подсказка в пустых полях «от–до»: какие значения есть среди товаров под остальными фильтрами.
+function spanOf(except, val) {
+  let lo = Infinity, hi = -Infinity;
+  for (const p of ALL) if (match(p, except)) { const v = val(p); if (v != null && !isNaN(v)) { if (v < lo) lo = v; if (v > hi) hi = v; } }
+  return lo <= hi ? [lo, hi] : null;
+}
+function fillRanges() {
+  const pr = spanOf('price', p => p.price), th = spanOf('thick', thickNum);
+  $('pmin').placeholder = pr ? 'от ' + Math.floor(pr[0]).toLocaleString('ru-RU') : 'от';
+  $('pmax').placeholder = pr ? 'до ' + Math.ceil(pr[1]).toLocaleString('ru-RU') : 'до';
+  $('tmin').placeholder = th ? 'от ' + comma(th[0]) : 'от';
+  $('tmax').placeholder = th ? 'до ' + comma(th[1]) : 'до';
 }
 
 function fillColors() {
   const c = counts('color');
   const all = [...new Set(ALL.filter(p => S.gone || !p.gone).flatMap(colorsOf))].sort((a, b) => (c.get(b) || 0) - (c.get(a) || 0) || a.localeCompare(b));
   $('colors').innerHTML = '<span class="n" style="align-self:center">Цвет:</span>' + all.map(v => {
-    const on = S.colors.includes(v), n = c.get(v) || 0;
+    const on = S.color.includes(v), n = c.get(v) || 0;
     return `<button type="button" data-color="${esc(v)}" aria-pressed="${on}"${!n && !on ? ' disabled' : ''}><span class="sw" style="background:${swatch(v)}"></span>${esc(v)} <span class="n">${n}</span></button>`;
   }).join('');
 }
@@ -121,18 +165,21 @@ function card(p) {
   </article>`;
 }
 
+const hasPrice = () => S.pmin !== '' || S.pmax !== '';
+const hasThick = () => S.tmin !== '' || S.tmax !== '';
+const rangeText = (a, b) => a !== '' && b !== '' ? (a === b ? comma(a) : `${comma(a)}–${comma(b)}`) : a !== '' ? `от ${comma(a)}` : `до ${comma(b)}`;
+
 function activeCount() {
-  return ['group', 'format', 'type', 'surface', 'room', 'thick', 'pmax', 'unit', 'coll'].filter(k => S[k] !== '').length + S.colors.length + ['sale', 'stock', 'nw', 'gone'].filter(k => S[k]).length;
+  return LISTS.reduce((n, f) => n + S[f].length, 0) + (S.coll ? 1 : 0) + (hasPrice() || S.unit ? 1 : 0) + (hasThick() ? 1 : 0) + ['sale', 'stock', 'nw', 'gone'].filter(k => S[k]).length;
 }
 
 function chips() {
   const out = [];
   const add = (label, key, val) => out.push(`<span class="chip">${esc(label)}<button type="button" data-clear="${key}"${val != null ? ` data-val="${esc(val)}"` : ''} aria-label="Убрать">×</button></span>`);
   if (S.coll) add('Коллекция: ' + S.coll, 'coll');
-  for (const f of ['group', 'format', 'type', 'surface', 'room']) if (S[f]) add(S[f], f);
-  if (S.thick) add(S.thick + ' мм', 'thick');
-  for (const c of S.colors) add(c, 'colors', c);
-  if (S.pmax !== '') add(`до ${S.pmax} ₴${S.unit ? '/' + S.unit : ''}`, 'pmax');
+  for (const f of LISTS) for (const v of S[f]) add(v, f, v);
+  if (hasThick()) add(`толщина ${rangeText(S.tmin, S.tmax)} мм`, 'thick');
+  if (hasPrice()) add(`${rangeText(S.pmin, S.pmax)} ₴${S.unit ? '/' + S.unit : ''}`, 'price');
   else if (S.unit) add('цена за ' + S.unit, 'unit');
   if (S.sale) add('скидка или акция', 'sale');
   if (S.stock) add('Залишки склад', 'stock');
@@ -143,8 +190,9 @@ function chips() {
 
 function render(keepShown) {
   if (!keepShown) shown = PAGE;
-  document.querySelectorAll('select[data-f]').forEach(fillSelect);
+  document.querySelectorAll('details.ms').forEach(fillMulti);
   fillColors();
+  fillRanges();
   lastList = sortList(ALL.filter(p => match(p)));
   const colls = new Set(lastList.flatMap(p => p.colls)).size;
   const n = lastList.length;
@@ -171,22 +219,26 @@ function showMore() {
 function writeHash() {
   const u = new URLSearchParams();
   for (const [k, v] of Object.entries(S)) {
-    if (k === 'colors') { if (v.length) u.set('color', v.join('|')); }
+    if (Array.isArray(v)) { if (v.length) u.set(k, v.join('|')); }
     else if (v !== DEFAULTS[k]) u.set(k, v === true ? '1' : v);
   }
   const h = u.toString();
   if (h !== location.hash.slice(1)) history.replaceState(null, '', h ? '#' + h : location.pathname + location.search);
 }
+const numParam = v => v === '' || isNaN(+v.replace(',', '.')) ? '' : String(Math.max(0, +v.replace(',', '.')));
 function readHash() {
   const u = new URLSearchParams(location.hash.slice(1));
-  S = { ...DEFAULTS, colors: [] };
+  S = fresh();
   for (const [k, v] of u) {
-    if (k === 'color') S.colors = v.split('|').filter(Boolean);
+    if (k === 'thick') S.tmin = S.tmax = numParam(v); // старые ссылки: одна толщина
+    else if (Array.isArray(DEFAULTS[k])) S[k] = v.split('|').filter(Boolean);
+    else if (['pmin', 'pmax', 'tmin', 'tmax'].includes(k)) S[k] = numParam(v);
     else if (k in DEFAULTS) S[k] = typeof DEFAULTS[k] === 'boolean' ? v === '1' : v;
   }
 }
 function syncInputs() {
-  $('q').value = S.q; $('pmax').value = S.pmax; $('unit').value = S.unit; $('sort').value = S.sort;
+  $('q').value = S.q; $('unit').value = S.unit; $('sort').value = S.sort;
+  for (const k of ['pmin', 'pmax', 'tmin', 'tmax']) $(k).value = S[k];
   $('fSale').checked = S.sale; $('fStock').checked = S.stock; $('fNew').checked = S.nw; $('fGone').checked = S.gone;
 }
 
@@ -205,14 +257,40 @@ function renderChanges() {
 function bind() {
   let t;
   $('q').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { S.q = e.target.value.trim(); render(); }, 150); });
-  document.querySelectorAll('select[data-f]').forEach(sel => sel.addEventListener('change', () => { S[sel.dataset.f] = sel.value; render(); }));
-  $('pmax').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { S.pmax = e.target.value === '' ? '' : String(Math.max(0, +e.target.value)); render(); }, 250); });
+  // галочки в выпадающих списках
+  $('filters').addEventListener('change', e => {
+    const d = e.target.closest('details.ms'); if (!d || e.target.type !== 'checkbox') return;
+    const f = d.dataset.f, v = e.target.value;
+    S[f] = e.target.checked ? [...S[f], v] : S[f].filter(x => x !== v); render();
+  });
+  $('filters').addEventListener('click', e => {
+    const b = e.target.closest('.ms-clear'); if (!b) return;
+    S[b.closest('details.ms').dataset.f] = []; render();
+  });
+  // открыт только один список; закрывается кликом мимо и по Esc
+  document.querySelectorAll('details.ms').forEach(d => d.addEventListener('toggle', () => {
+    if (!d.open) return;
+    document.querySelectorAll('details.ms[open]').forEach(o => { if (o !== d) o.open = false; });
+    const l = d.querySelector('.ms-list'); l.style.left = l.style.right = '';
+    if (getComputedStyle(l).position === 'absolute' && l.getBoundingClientRect().right > document.documentElement.clientWidth - 8) { l.style.left = 'auto'; l.style.right = '0'; }
+  }));
+  // composedPath, а не contains: после перерисовки цель клика уже вынута из документа
+  document.addEventListener('click', e => { const path = e.composedPath(); document.querySelectorAll('details.ms[open]').forEach(d => { if (!path.includes(d)) d.open = false; }); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const d = document.querySelector('details.ms[open]'); if (d) { d.open = false; d.querySelector('summary').focus(); }
+  });
+  // поля «от–до»
+  for (const k of ['pmin', 'pmax', 'tmin', 'tmax']) {
+    let tk;
+    $(k).addEventListener('input', e => { clearTimeout(tk); tk = setTimeout(() => { S[k] = numParam(e.target.value); render(); }, 300); });
+  }
   $('unit').addEventListener('change', e => { S.unit = e.target.value; render(); });
   $('sort').addEventListener('change', e => { S.sort = e.target.value; render(); });
   for (const [id, k] of [['fSale', 'sale'], ['fStock', 'stock'], ['fNew', 'nw'], ['fGone', 'gone']]) $(id).addEventListener('change', e => { S[k] = e.target.checked; render(); });
   $('colors').addEventListener('click', e => {
     const b = e.target.closest('button[data-color]'); if (!b) return;
-    const c = b.dataset.color; S.colors = S.colors.includes(c) ? S.colors.filter(x => x !== c) : [...S.colors, c]; render();
+    const c = b.dataset.color; S.color = S.color.includes(c) ? S.color.filter(x => x !== c) : [...S.color, c]; render();
   });
   $('grid').addEventListener('click', e => {
     const b = e.target.closest('button[data-coll]'); if (!b) return;
@@ -221,19 +299,20 @@ function bind() {
   $('chips').addEventListener('click', e => {
     const b = e.target.closest('button[data-clear]'); if (!b) return;
     const k = b.dataset.clear;
-    if (k === 'colors') S.colors = S.colors.filter(x => x !== b.dataset.val);
-    else if (k === 'pmax') { S.pmax = ''; S.unit = ''; }
+    if (LISTS.includes(k)) S[k] = S[k].filter(x => x !== b.dataset.val);
+    else if (k === 'price') { S.pmin = S.pmax = S.unit = ''; }
+    else if (k === 'thick') { S.tmin = S.tmax = ''; }
     else S[k] = DEFAULTS[k];
     syncInputs(); render();
   });
-  $('reset').addEventListener('click', () => { S = { ...DEFAULTS, colors: [] }; syncInputs(); render(); });
+  $('reset').addEventListener('click', () => { S = fresh(); syncInputs(); render(); });
   $('more').addEventListener('click', showMore);
   if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(x => x.isIntersecting && showMore()), { rootMargin: '600px' }).observe($('more'));
   $('filtersToggle').addEventListener('click', () => { const o = $('filters').classList.toggle('open'); $('filtersToggle').setAttribute('aria-expanded', o); });
   $('changesBtn').addEventListener('click', () => { const box = $('changes'); box.hidden = !box.hidden; $('changesBtn').setAttribute('aria-expanded', !box.hidden); });
   $('changes').addEventListener('click', e => {
     const b = e.target.closest('button[data-find]'); if (!b) return;
-    S = { ...DEFAULTS, colors: [], q: b.dataset.find, gone: true }; syncInputs(); render(); $('grid').scrollIntoView({ behavior: 'smooth' });
+    S = { ...fresh(), q: b.dataset.find, gone: true }; syncInputs(); render(); $('grid').scrollIntoView({ behavior: 'smooth' });
   });
   window.addEventListener('hashchange', () => { readHash(); syncInputs(); render(); });
 }

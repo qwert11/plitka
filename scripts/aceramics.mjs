@@ -1,12 +1,13 @@
-// Ежедневный обход каталога aceramics.com.ua -> data/products.json, data/changes.json, data/meta.json, img/
-// Без зависимостей, Node 20+. Запуск: node scripts/update.mjs
+// Ежедневный обход каталога aceramics.com.ua -> aceramics/data/products.json, changes.json, meta.json, aceramics/img/
+// Без зависимостей, Node 20+. Запуск: node scripts/aceramics.mjs
 import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = process.env.PLITKA_ROOT ? path.resolve(process.env.PLITKA_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Папка сайта этого магазина (в ней data/ и img/); PLITKA_ROOT — чтобы прогнать обход в другую папку.
+const ROOT = process.env.PLITKA_ROOT ? path.resolve(process.env.PLITKA_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'aceramics');
 const DATA = path.join(ROOT, 'data');
 const IMG = path.join(ROOT, 'img');
 const HOST = 'aceramics.com.ua';

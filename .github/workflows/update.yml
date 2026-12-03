@@ -32,14 +32,14 @@ jobs:
 
       - name: Обойти aceramics.com.ua
         if: github.event_name != 'push'
-        run: node scripts/update.mjs
+        run: node scripts/aceramics.mjs
 
       - name: Сохранить данные в репозиторий
         if: github.event_name != 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898341+github-actions[bot]@users.noreply.github.com"
-          git add data img
+          git add aceramics/data aceramics/img
           if git diff --cached --quiet; then
             echo "Изменений нет"
           else

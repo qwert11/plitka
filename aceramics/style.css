@@ -30,11 +30,35 @@ button, input, select { font: inherit; color: inherit; }
 #fcount:not(:empty) { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-size: 12px; margin-left: 4px; }
 
 .filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
-.filters > label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.fld { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); min-width: 0; }
 .filters select, .filters input[type=number] { width: 100%; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 14px; }
-.price-row { display: flex; gap: 6px; }
-.price-row input { flex: 1; min-width: 0; }
-.price-row select { width: auto; }
+.fld.price { grid-column: span 2; }
+.rng-row { display: flex; align-items: center; gap: 6px; }
+.rng-row input { flex: 1; min-width: 0; }
+.rng-row select { width: auto; flex: none; }
+.dash { color: var(--muted); }
+
+/* выпадающий список с галочками */
+.ms { position: relative; }
+.ms > summary { list-style: none; position: relative; display: flex; align-items: center; gap: 6px; padding: 7px 28px 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font-size: 14px; white-space: nowrap; cursor: pointer; user-select: none; }
+.ms > summary::-webkit-details-marker { display: none; }
+.ms > summary::after { content: ''; position: absolute; right: 11px; top: 50%; width: 6px; height: 6px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: translateY(-70%) rotate(45deg); }
+.ms[open] > summary::after { transform: translateY(-25%) rotate(-135deg); }
+.ms[open] > summary, .ms.on > summary { border-color: var(--accent); }
+.ms > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ms .v { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ms .v.any { color: var(--muted); }
+.ms .plus { flex: none; padding: 0 6px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 600; }
+.ms-list { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 100%; width: max-content; max-width: min(360px, 92vw); max-height: 340px; overflow: auto; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.ms-clear { display: block; width: 100%; margin-bottom: 4px; padding: 5px 8px 7px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--accent); font-size: 13px; text-align: left; cursor: pointer; }
+.ms-clear:disabled { color: var(--muted); opacity: .5; cursor: default; }
+.opt { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; color: var(--ink); font-size: 14px; cursor: pointer; }
+.opt:hover { background: var(--chip); }
+.opt input { margin: 0; flex: none; accent-color: var(--accent); }
+.opt .t { flex: 1; }
+.opt .n { color: var(--muted); font-size: 12px; }
+.opt.off { opacity: .4; cursor: default; }
+.opt.off:hover { background: none; }
 .colors { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
 .colors button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); cursor: pointer; font-size: 13px; }
 .colors button[aria-pressed=true] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -95,8 +119,12 @@ button, input, select { font: inherit; color: inherit; }
 
 @media (max-width: 700px) {
   .filters-toggle { display: block; }
-  .filters { display: none; grid-template-columns: 1fr 1fr; }
+  .filters { display: none; grid-template-columns: 1fr 1fr; grid-auto-flow: row dense; }
+  .fld.thick { grid-column: span 2; }
   .filters.open { display: grid; }
+  /* на телефоне список раскрывается прямо в форме на всю ширину, а не всплывает поверх */
+  .fld:has(> .ms[open]) { grid-column: 1 / -1; }
+  .ms-list { position: static; width: auto; max-width: none; margin-top: 4px; box-shadow: none; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .body { padding: 8px 9px 10px; }
   .name { font-size: 14px; }
