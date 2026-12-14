@@ -35,4 +35,5 @@
 {"d":"2026-12-09","t":"price","id":"p8003","name":"техно Manhattan Beige (20 мм)","from":793.08,"to":849,"unit":"м²"},
 {"d":"2026-12-09","t":"price","id":"p8004","name":"Prima Teras Beige (20 мм) NS","from":1070,"to":1152,"unit":"м²"},
 {"d":"2026-12-09","t":"price","id":"p8006","name":"Exquisite Beige (20 мм) NS","from":1070,"to":1152,"unit":"м²"},
-{"d":"2026-12-09","t":"price","id":"p8007","name":"Stone Crema R (20 мм) NS","from":1070,"to":1152,"unit":"м²"}]
+{"d":"2026-12-09","t":"price","id":"p8007","name":"Stone Crema R (20 мм) NS","from":1070,"to":1152,"unit":"м²"},
+{"d":"2026-12-14","t":"gone","id":"p6564","name":"Mono BK","from":401,"unit":"м²"}]
