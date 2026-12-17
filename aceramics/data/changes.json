@@ -188,4 +188,6 @@
 {"d":"2026-12-15","t":"gone","id":"p7748","name":"Mono WM","from":724,"unit":"м²"},
 {"d":"2026-12-15","t":"gone","id":"p6565","name":"Mono W","from":742,"unit":"м²"},
 {"d":"2026-12-15","t":"gone","id":"p6946","name":"Zlata L Pattern YL","from":811,"unit":"м²"},
-{"d":"2026-12-15","t":"gone","id":"p6830","name":"Calacatta GR","from":691,"unit":"м²"}]
+{"d":"2026-12-15","t":"gone","id":"p6830","name":"Calacatta GR","from":691,"unit":"м²"},
+{"d":"2026-12-17","t":"gone","id":"a:vitel-kiwi","name":"Vitel Kiwi","from":null,"unit":null},
+{"d":"2026-12-17","t":"gone","id":"a:vitel-orange","name":"Vitel Orange","from":null,"unit":null}]
