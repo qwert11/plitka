@@ -193,4 +193,5 @@
 {"d":"2026-12-17","t":"gone","id":"a:vitel-orange","name":"Vitel Orange","from":null,"unit":null},
 {"d":"2026-12-18","t":"new","id":"p4909","name":"Marble GRCM","to":491,"unit":"м²"},
 {"d":"2026-12-18","t":"gone","id":"a:pimento-0000-600x600-sn","name":"Pimento 0000 NS","from":683.82,"unit":"м²"},
-{"d":"2026-12-18","t":"gone","id":"a:mk000-600x600","name":"МК 000","from":1053,"unit":"м²"}]
+{"d":"2026-12-18","t":"gone","id":"a:mk000-600x600","name":"МК 000","from":1053,"unit":"м²"},
+{"d":"2026-12-19","t":"gone","id":"a:cremona-30x30-w","name":"Cremona W","from":389,"unit":"м²"}]
