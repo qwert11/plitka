@@ -194,4 +194,11 @@
 {"d":"2026-12-18","t":"new","id":"p4909","name":"Marble GRCM","to":491,"unit":"м²"},
 {"d":"2026-12-18","t":"gone","id":"a:pimento-0000-600x600-sn","name":"Pimento 0000 NS","from":683.82,"unit":"м²"},
 {"d":"2026-12-18","t":"gone","id":"a:mk000-600x600","name":"МК 000","from":1053,"unit":"м²"},
-{"d":"2026-12-19","t":"gone","id":"a:cremona-30x30-w","name":"Cremona W","from":389,"unit":"м²"}]
+{"d":"2026-12-19","t":"gone","id":"a:cremona-30x30-w","name":"Cremona W","from":389,"unit":"м²"},
+{"d":"2026-12-22","t":"new","id":"p3265","name":"Blanco Gold","to":21.9,"unit":"шт"},
+{"d":"2026-12-22","t":"new","id":"a:blanco-pt","name":"Blanco Pt","to":21.9,"unit":"шт"},
+{"d":"2026-12-22","t":"new","id":"p5901","name":"Bravo Mix BL","to":491,"unit":"м²"},
+{"d":"2026-12-22","t":"gone","id":"p5495","name":"Berry Wave YL","from":245,"unit":"м²"},
+{"d":"2026-12-22","t":"gone","id":"p4910","name":"Marble GRTM","from":491,"unit":"м²"},
+{"d":"2026-12-22","t":"gone","id":"p6040","name":"Monika GRCM","from":529,"unit":"м²"},
+{"d":"2026-12-22","t":"gone","id":"a:orly-gn250122122519","name":"Orly GN 2 гат.","from":399,"unit":"м²"}]
