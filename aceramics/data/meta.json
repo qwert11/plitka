@@ -1,15 +1,15 @@
 {
- "updated": "2026-12-22T07:40:38.707Z",
- "date": "2026-12-22",
+ "updated": "2026-12-23T07:23:16.913Z",
+ "date": "2026-12-23",
  "initial": "2026-12-03",
- "active": 941,
+ "active": 942,
  "gone": 18,
  "collections": 313,
  "pages": 367,
  "notFound": 1,
  "failed": 0,
  "mb": 36,
- "seconds": 269,
+ "seconds": 275,
  "rooms": [
   "Ванна/санвузол/душова",
   "Кухня/їдальня",
@@ -32,5 +32,5 @@
   "Stick",
   "Клей для плитки"
  ],
- "todayChanges": 7
+ "todayChanges": 1
 }
